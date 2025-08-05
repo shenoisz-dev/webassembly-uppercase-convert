@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>WASM UPPERCASE CONVERT</title>
+</head>
+<body>
+  <h1>Check the console</h1>
+  <pre id="output"></pre>
+
+  <script>
+    async function run() {
+      const response = await fetch("handler.wasm");
+      const buffer = await response.arrayBuffer();
+      const { instance } = await WebAssembly.instantiate(buffer);
+
+      const memory = new Uint8Array(instance.exports.memory.buffer);
+
+      // Step 1: Prepare string and copy to memory
+      const encoder = new TextEncoder();
+      const str = "hello, marcelo!";
+      const encoded = encoder.encode(str);
+      const ptr = 0; // store at beginning of memory
+      memory.set(encoded, ptr);
+
+      // Step 2: Call WebAssembly function
+      instance.exports.handle_data(ptr, encoded.length);
+
+      // Step 3: Read modified memory back
+      const result = memory.slice(ptr, ptr + encoded.length);
+      const output = new TextDecoder().decode(result);
+
+      console.log("Output:", output);
+      document.getElementById("output").textContent = output;
+    }
+
+    run();
+  </script>
+</body>
+</html>
